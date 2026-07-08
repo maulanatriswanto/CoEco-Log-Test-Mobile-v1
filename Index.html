@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>coEco — Log Tes Produksi</title>
+<style>
+  :root{
+    --bark:#3C2A1E;
+    --bark-2:#57402C;
+    --fiber:#8B5A2B;
+    --fiber-light:#C98A4B;
+    --cream:#FAF3E9;
+    --cream-2:#F1E6D6;
+    --paper:#FFFFFF;
+    --leaf:#4A7856;
+    --leaf-dark:#355A3E;
+    --rust:#B23A2E;
+    --ink:#2A211A;
+    --muted:#8A7C6C;
+    --line:#E4D6C2;
+    --radius:14px;
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:100px;
+  }
+  header{
+    background:linear-gradient(135deg,var(--bark) 0%, var(--bark-2) 100%);
+    color:var(--cream);
+    padding:22px 18px 26px;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute; right:-30px; top:-30px;
+    width:140px; height:140px; border-radius:50%;
+    background:radial-gradient(circle, rgba(201,138,75,0.35), transparent 70%);
+  }
+  header h1{
+    margin:0; font-size:20px; letter-spacing:0.02em; font-weight:700;
+  }
+  header p{
+    margin:4px 0 0; font-size:12.5px; color:var(--fiber-light); font-weight:500;
+  }
+  .stats{
+    display:flex; gap:8px; margin-top:16px;
+  }
+  .stat{
+    flex:1; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12);
+    border-radius:10px; padding:8px 6px; text-align:center;
+  }
+  .stat .n{ font-size:18px; font-weight:700; color:var(--cream); }
+  .stat .l{ font-size:9.5px; color:var(--fiber-light); text-transform:uppercase; letter-spacing:0.04em; margin-top:2px;}
+
+  .tabs{
+    display:flex; background:var(--paper); border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:20;
+  }
+  .tab{
+    flex:1; padding:13px 4px; text-align:center; font-size:13px; font-weight:600;
+    color:var(--muted); border-bottom:3px solid transparent; cursor:pointer;
+  }
+  .tab.active{ color:var(--bark); border-bottom-color:var(--fiber); }
+
+  main{ padding:16px; max-width:640px; margin:0 auto; }
+
+  .card{
+    background:var(--paper); border-radius:var(--radius); border:1px solid var(--line);
+    margin-bottom:14px; overflow:hidden;
+  }
+  .group-head{
+    padding:11px 14px; font-size:12px; font-weight:700; letter-spacing:0.05em;
+    text-transform:uppercase; color:var(--paper);
+  }
+  .g-id{ background:var(--bark); }
+  .g-bahan{ background:#4E6B85; }
+  .g-bak{ background:var(--fiber); }
+  .g-press{ background:var(--leaf-dark); }
+  .g-hasil{ background:#7A4E85; }
+  .g-catatan{ background:var(--muted); }
+
+  .fields{ padding:14px; display:grid; gap:12px; }
+  .field label{
+    display:block; font-size:12px; font-weight:600; color:var(--bark-2); margin-bottom:5px;
+  }
+  .field .hint{ font-size:10.5px; color:var(--muted); font-weight:400; margin-top:2px; display:block; }
+  input[type=text], input[type=number], input[type=date], select, textarea{
+    width:100%; padding:11px 12px; border-radius:10px; border:1.5px solid var(--line);
+    font-size:15px; background:var(--cream-2); color:var(--ink); font-family:inherit;
+  }
+  input:focus, select:focus, textarea:focus{
+    outline:none; border-color:var(--fiber);
+  }
+  textarea{ min-height:70px; resize:vertical; }
+
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+
+  .toggle{
+    display:flex; border-radius:10px; overflow:hidden; border:1.5px solid var(--line);
+  }
+  .toggle button{
+    flex:1; padding:10px 0; font-size:14px; font-weight:600; border:none; background:var(--cream-2);
+    color:var(--muted);
+  }
+  .toggle button.on-ya{ background:var(--leaf); color:#fff; }
+  .toggle button.on-tidak{ background:var(--rust); color:#fff; }
+
+  .subblock{
+    border:1px dashed var(--line); border-radius:10px; padding:10px; margin-top:2px;
+    background:rgba(139,90,43,0.04);
+  }
+
+  .computed{
+    display:flex; gap:10px; background:rgba(74,120,86,0.08); border:1px solid rgba(74,120,86,0.3);
+    border-radius:10px; padding:10px 12px; align-items:center;
+  }
+  .computed .box{ flex:1; text-align:center; }
+  .computed .num{ font-size:18px; font-weight:700; color:var(--leaf-dark); }
+  .computed .lab{ font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.03em; }
+
+  .skor-wrap{ display:flex; align-items:center; gap:12px; }
+  input[type=range]{ flex:1; accent-color:var(--fiber); }
+  .skor-val{
+    width:38px; height:38px; border-radius:50%; background:var(--fiber); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; flex-shrink:0;
+  }
+
+  .conn-banner{
+    position:sticky; top:0; z-index:30; font-size:12.5px; font-weight:600;
+    text-align:center; padding:9px 12px; background:#B23A2E; color:#fff;
+  }
+  .conn-banner.ok{ background:var(--leaf-dark); }
+  .save-bar{
+    position:fixed; bottom:0; left:0; right:0; background:var(--paper);
+    border-top:1px solid var(--line); padding:12px 16px; display:flex; gap:10px;
+    box-shadow:0 -4px 16px rgba(0,0,0,0.06); z-index:30;
+  }
+  .btn{
+    border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .btn-primary{ flex:1; background:var(--fiber); color:#fff; }
+  .btn-primary:active{ background:var(--bark); }
+  .btn-ghost{ background:var(--cream-2); color:var(--bark-2); padding:14px 16px; }
+
+  /* List view */
+  .entry{
+    background:var(--paper); border:1px solid var(--line); border-radius:var(--radius);
+    padding:13px 14px; margin-bottom:10px;
+  }
+  .entry-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .entry-title{ font-weight:700; font-size:14.5px; color:var(--bark); }
+  .entry-date{ font-size:11.5px; color:var(--muted); }
+  .badge{
+    font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:999px; color:#fff; white-space:nowrap;
+  }
+  .badge-fase{ background:var(--fiber); }
+  .entry-meta{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip{
+    font-size:11px; background:var(--cream-2); color:var(--bark-2); padding:3px 9px; border-radius:8px;
+    border:1px solid var(--line);
+  }
+  .chip.warn{ background:rgba(178,58,46,0.12); color:var(--rust); border-color:rgba(178,58,46,0.3); }
+  .chip.good{ background:rgba(74,120,86,0.12); color:var(--leaf-dark); border-color:rgba(74,120,86,0.3); }
+  .entry-actions{ display:flex; gap:8px; margin-top:10px; }
+  .entry-actions button{
+    font-size:12px; font-weight:600; border:none; border-radius:8px; padding:7px 12px; background:var(--cream-2);
+    color:var(--bark-2);
+  }
+  .entry-actions .del{ color:var(--rust); }
+
+  .empty{ text-align:center; color:var(--muted); padding:50px 20px; font-size:14px; }
+  .toolbar{ display:flex; gap:8px; margin-bottom:14px; }
+  .toolbar button{
+    flex:1; background:var(--paper); border:1px solid var(--line); border-radius:10px;
+    padding:10px; font-size:12.5px; font-weight:600; color:var(--bark-2);
+  }
+  .toast{
+    position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+    background:var(--bark); color:var(--cream); padding:10px 18px; border-radius:999px;
+    font-size:13px; font-weight:600; opacity:0; transition:opacity 0.25s; z-index:40; pointer-events:none;
+  }
+  .toast.show{ opacity:1; }
+  .section-hidden{ display:none; }
+  .req::after{ content:" *"; color:var(--rust); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>coEco — Log Tes Produksi</h1>
+  <p>Biomaterial Sabut Kelapa · Jepara</p>
+  <div class="stats">
+    <div class="stat"><div class="n" id="statTotal">0</div><div class="l">Total Tes</div></div>
+    <div class="stat"><div class="n" id="statDelam">0</div><div class="l">Delaminasi</div></div>
+    <div class="stat"><div class="n" id="statSkor">–</div><div class="l">Rata Skor</div></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="form">+ Tes Baru</div>
+  <div class="tab" data-tab="list">Riwayat</div>
+</div>
+
+<main>
+
+<!-- ============ FORM TAB ============ -->
+<div id="tab-form">
+
+  <div class="card">
+    <div class="group-head g-id">Identifikasi</div>
+    <div class="fields">
+      <div class="row2">
+        <div class="field"><label class="req">Tanggal</label><input type="date" id="f_tanggal"></div>
+        <div class="field"><label>Operator</label><input type="text" id="f_operator" placeholder="Nama"></div>
+      </div>
+      <div class="field"><label>Kode Batch</label><input type="text" id="f_batch" placeholder="Opsional"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="group-head g-bahan">Bahan Baku</div>
+    <div class="fields">
+      <div class="field req"><label class="req">Kondisi Serat</label>
+        <select id="f_kondisi">
+          <option value="">Pilih...</option>
+          <option>Basah</option><option>Agak Basah</option><option>Agak Kering</option><option>Kering</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Asal Serat</label><input type="text" id="f_asal" placeholder="mis. Jepara"></div>
+        <div class="field"><label class="req">Sistem Penggulungan</label>
+          <select id="f_sistem">
+            <option value="">Pilih...</option>
+            <option>Rol</option><option>Manual</option><option>Black Magic</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Jumlah Lapisan</label><input type="text" id="f_lapisan" placeholder="mis. 3 lapis"></div>
+        <div class="field"><label>Berat Sebelum Press (gr)</label><input type="number" id="f_beratsebelum" inputmode="decimal"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="group-head g-bak">Perlakuan Bak (baru)</div>
+    <div class="fields">
+      <div class="field"><label>Black Liquor (%)</label><input type="number" step="0.1" id="f_bl" placeholder="mis. 12.5" inputmode="decimal"></div>
+
+      <div class="field"><label>Asam Sitrat</label>
+        <div class="toggle" data-group="sitrat">
+          <button type="button" data-val="Ya">Ya</button>
+          <button type="button" data-val="Tidak">Tidak</button>
+        </div>
+        <div class="subblock section-hidden" id="sitrat_sub">
+          <label style="font-size:11px;">Dosis (gr/kg serat kering)</label>
+          <input type="number" id="f_sitrat_gr" inputmode="decimal">
+        </div>
+      </div>
+
+      <div class="field"><label>Glyoxal</label>
+        <div class="toggle" data-group="glyoxal">
+          <button type="button" data-val="Ya">Ya</button>
+          <button type="button" data-val="Tidak">Tidak</button>
+        </div>
+        <div class="subblock section-hidden" id="glyoxal_sub">
+          <label style="font-size:11px;">Dosis (gr/kg serat kering)</label>
+          <input type="number" id="f_glyoxal_gr" inputmode="decimal">
+          <span class="hint">Larutan harus &lt;40°C saat dipakai. Jangan campur ke bak black liquor.</span>
+        </div>
+      </div>
+
+      <div class="field"><label>Waterglass</label>
+        <div class="toggle" data-group="waterglass">
+          <button type="button" data-val="Ya">Ya</button>
+          <button type="button" data-val="Tidak">Tidak</button>
+        </div>
+        <div class="subblock section-hidden" id="waterglass_sub">
+          <label style="font-size:11px;">Dosis (gr/kg serat kering)</label>
+          <input type="number" id="f_waterglass_gr" inputmode="decimal">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="group-head g-press">Parameter Press</div>
+    <div class="fields">
+      <div class="row2">
+        <div class="field"><label class="req">Suhu Atas (°C)</label><input type="number" id="f_suhuatas" inputmode="decimal"></div>
+        <div class="field"><label class="req">Suhu Bawah (°C)</label><input type="number" id="f_suhubawah" inputmode="decimal"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="req">Tekanan (bar)</label><input type="number" id="f_tekanan" inputmode="decimal"></div>
+        <div class="field"><label>Waktu Fase 1 (menit)</label><input type="number" step="0.1" id="f_waktu1" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label>Waktu Total (menit)</label><input type="number" step="0.1" id="f_waktutotal" inputmode="decimal"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="group-head g-hasil">Hasil</div>
+    <div class="fields">
+      <div class="row2">
+        <div class="field"><label>Berat Sesudah Press (gr)</label><input type="number" id="f_beratsesudah" inputmode="decimal"></div>
+        <div class="field"><label>Ketebalan Aktual (mm)</label><input type="number" step="0.1" id="f_tebal" inputmode="decimal"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Panjang Mat (cm)</label><input type="number" id="f_panjang" inputmode="decimal"></div>
+        <div class="field"><label>Berat Bersih/Netto (gr)</label><input type="number" id="f_beratbersih" inputmode="decimal"></div>
+      </div>
+
+      <div class="computed">
+        <div class="box"><div class="num" id="calc_grm">–</div><div class="lab">gr / meter</div></div>
+        <div class="box"><div class="num" id="calc_grmm">–</div><div class="lab">gr / meter / mm</div></div>
+      </div>
+
+      <div class="field"><label>Delaminasi</label>
+        <div class="toggle" data-group="delam">
+          <button type="button" data-val="Ya">Ya</button>
+          <button type="button" data-val="Tidak">Tidak</button>
+        </div>
+      </div>
+      <div class="field"><label>Retak / Pecah</label>
+        <div class="toggle" data-group="retak">
+          <button type="button" data-val="Ya">Ya</button>
+          <button type="button" data-val="Tidak">Tidak</button>
+        </div>
+      </div>
+      <div class="field"><label>Bau Terbakar</label>
+        <div class="toggle" data-group="bau">
+          <button type="button" data-val="Ya">Ya</button>
+          <button type="button" data-val="Tidak">Tidak</button>
+        </div>
+      </div>
+      <div class="field"><label>Permukaan</label>
+        <select id="f_permukaan">
+          <option value="">Pilih...</option>
+          <option>Bagus</option><option>Cukup</option><option>Jelek</option>
+        </select>
+      </div>
+      <div class="field"><label class="req">Skor Keseluruhan (1–10)</label>
+        <div class="skor-wrap">
+          <input type="range" min="1" max="10" value="5" id="f_skor">
+          <div class="skor-val" id="f_skor_val">5</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="group-head g-catatan">Catatan</div>
+    <div class="fields">
+      <textarea id="f_catatan" placeholder="Catatan tambahan, dokumentasi, kondisi khusus..."></textarea>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ LIST TAB ============ -->
+<div id="tab-list" class="section-hidden">
+  <div class="toolbar">
+    <button id="btnExport">⬇ Ekspor CSV</button>
+    <button id="btnRefresh">↻ Segarkan</button>
+  </div>
+  <div id="listContainer"></div>
+</div>
+
+</main>
+
+<div class="save-bar" id="saveBar">
+  <button class="btn btn-ghost" id="btnReset">Bersihkan</button>
+  <button class="btn btn-primary" id="btnSave">Simpan Tes</button>
+</div>
+
+<div class="toast" id="toast">Tersimpan</div>
+<div class="conn-banner" id="connBanner" style="display:none;"></div>
+
+<script>
+/* =========================================================
+   KONEKSI KE GOOGLE SHEETS
+   Ganti nilai di bawah ini dengan URL Web App hasil deploy
+   Apps Script (lihat file Code.gs / panduan yang menyertai
+   file ini). Contoh:
+   "https://script.google.com/macros/s/AKfycbx.../exec"
+   ========================================================= */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyS2w_jtIatIxcXNmiiQFoBYiFB31-utKmUNN0w_BKNrbdgR0q1dPtwinT8bsST6YCk/exec";
+
+let entries = [];
+let isOnline = true;
+let toggles = { sitrat:null, glyoxal:null, waterglass:null, delam:null, retak:null, bau:null };
+let editingId = null;
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+document.getElementById("f_tanggal").value = todayStr();
+
+// ---- toggle buttons ----
+document.querySelectorAll(".toggle").forEach(tg=>{
+  const group = tg.dataset.group;
+  tg.querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      toggles[group] = btn.dataset.val;
+      tg.querySelectorAll("button").forEach(b=>b.classList.remove("on-ya","on-tidak"));
+      btn.classList.add(btn.dataset.val === "Ya" ? "on-ya" : "on-tidak");
+      if(group==="sitrat") document.getElementById("sitrat_sub").classList.toggle("section-hidden", btn.dataset.val!=="Ya");
+      if(group==="glyoxal") document.getElementById("glyoxal_sub").classList.toggle("section-hidden", btn.dataset.val!=="Ya");
+      if(group==="waterglass") document.getElementById("waterglass_sub").classList.toggle("section-hidden", btn.dataset.val!=="Ya");
+    });
+  });
+});
+
+// ---- score slider ----
+const skorInput = document.getElementById("f_skor");
+const skorVal = document.getElementById("f_skor_val");
+skorInput.addEventListener("input", ()=> skorVal.textContent = skorInput.value);
+
+// ---- computed fields ----
+function updateComputed(){
+  const panjang = parseFloat(document.getElementById("f_panjang").value);
+  const bersih = parseFloat(document.getElementById("f_beratbersih").value);
+  const tebal = parseFloat(document.getElementById("f_tebal").value);
+  const grmEl = document.getElementById("calc_grm");
+  const grmmEl = document.getElementById("calc_grmm");
+  if(panjang > 0 && bersih > 0){
+    const grm = bersih / (panjang/100);
+    grmEl.textContent = grm.toFixed(0);
+    if(tebal > 0){
+      grmmEl.textContent = (grm/tebal).toFixed(1);
+    } else {
+      grmmEl.textContent = "–";
+    }
+  } else {
+    grmEl.textContent = "–"; grmmEl.textContent = "–";
+  }
+}
+["f_panjang","f_beratbersih","f_tebal"].forEach(id=>{
+  document.getElementById(id).addEventListener("input", updateComputed);
+});
+
+// ---- tabs ----
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    const tab = t.dataset.tab;
+    document.getElementById("tab-form").classList.toggle("section-hidden", tab!=="form");
+    document.getElementById("tab-list").classList.toggle("section-hidden", tab!=="list");
+    document.getElementById("saveBar").style.display = tab==="form" ? "flex" : "none";
+    if(tab==="list") renderList();
+  });
+});
+
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1600);
+}
+
+function resetForm(){
+  document.querySelectorAll("#tab-form input[type=text], #tab-form input[type=number]").forEach(i=>i.value="");
+  document.getElementById("f_tanggal").value = todayStr();
+  document.getElementById("f_kondisi").value = "";
+  document.getElementById("f_sistem").value = "";
+  document.getElementById("f_permukaan").value = "";
+  document.getElementById("f_catatan").value = "";
+  skorInput.value = 5; skorVal.textContent = 5;
+  toggles = { sitrat:null, glyoxal:null, waterglass:null, delam:null, retak:null, bau:null };
+  document.querySelectorAll(".toggle button").forEach(b=>b.classList.remove("on-ya","on-tidak"));
+  ["sitrat_sub","glyoxal_sub","waterglass_sub"].forEach(id=>document.getElementById(id).classList.add("section-hidden"));
+  updateComputed();
+  editingId = null;
+  document.getElementById("btnSave").textContent = "Simpan Tes";
+}
+
+function collectForm(){
+  return {
+    id: editingId || (Date.now()+"_"+Math.random().toString(36).slice(2,7)),
+    tanggal: document.getElementById("f_tanggal").value,
+    operator: document.getElementById("f_operator").value,
+    batch: document.getElementById("f_batch").value,
+    kondisi: document.getElementById("f_kondisi").value,
+    asal: document.getElementById("f_asal").value,
+    sistem: document.getElementById("f_sistem").value,
+    lapisan: document.getElementById("f_lapisan").value,
+    beratsebelum: document.getElementById("f_beratsebelum").value,
+    bl: document.getElementById("f_bl").value,
+    sitrat: toggles.sitrat, sitrat_gr: document.getElementById("f_sitrat_gr").value,
+    glyoxal: toggles.glyoxal, glyoxal_gr: document.getElementById("f_glyoxal_gr").value,
+    waterglass: toggles.waterglass, waterglass_gr: document.getElementById("f_waterglass_gr").value,
+    suhuatas: document.getElementById("f_suhuatas").value,
+    suhubawah: document.getElementById("f_suhubawah").value,
+    tekanan: document.getElementById("f_tekanan").value,
+    waktu1: document.getElementById("f_waktu1").value,
+    waktutotal: document.getElementById("f_waktutotal").value,
+    beratsesudah: document.getElementById("f_beratsesudah").value,
+    tebal: document.getElementById("f_tebal").value,
+    panjang: document.getElementById("f_panjang").value,
+    beratbersih: document.getElementById("f_beratbersih").value,
+    delam: toggles.delam, retak: toggles.retak, bau: toggles.bau,
+    permukaan: document.getElementById("f_permukaan").value,
+    skor: skorInput.value,
+    catatan: document.getElementById("f_catatan").value,
+    savedAt: new Date().toISOString()
+  };
+}
+
+function setBanner(msg, ok){
+  const b = document.getElementById("connBanner");
+  if(!msg){ b.style.display="none"; return; }
+  b.textContent = msg;
+  b.className = "conn-banner" + (ok ? " ok" : "");
+  b.style.display = "block";
+}
+
+function scriptConfigured(){
+  return SCRIPT_URL && SCRIPT_URL.indexOf("GANTI_DENGAN_URL_WEB_APP_ANDA") === -1;
+}
+
+// GET seluruh data dari Google Sheets
+async function loadEntries(){
+  if(!scriptConfigured()){
+    setBanner("⚠️ SCRIPT_URL belum diisi — lihat panduan setup", false);
+    entries = [];
+    isOnline = false;
+    return;
+  }
+  try{
+    const res = await fetch(SCRIPT_URL + "?action=list", { method:"GET" });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const json = await res.json();
+    if(!json.ok) throw new Error(json.error || "Unknown error");
+    entries = json.data || [];
+    isOnline = true;
+    setBanner("", true);
+  }catch(e){
+    console.error(e);
+    isOnline = false;
+    setBanner("⚠️ Gagal tersambung ke Google Sheets — cek koneksi internet", false);
+  }
+}
+
+// POST satu entry (tambah / update) ke Google Sheets
+async function pushEntry(data){
+  if(!scriptConfigured()){
+    showToast("SCRIPT_URL belum diisi — lihat panduan setup");
+    return false;
+  }
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method:"POST",
+      // text/plain dipakai supaya browser TIDAK mengirim preflight OPTIONS,
+      // karena Apps Script Web App tidak menangani preflight CORS.
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action:"save", data })
+    });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const json = await res.json();
+    if(!json.ok) throw new Error(json.error || "Unknown error");
+    isOnline = true;
+    setBanner("", true);
+    return true;
+  }catch(e){
+    console.error(e);
+    isOnline = false;
+    setBanner("⚠️ Gagal menyimpan ke Google Sheets — cek koneksi internet", false);
+    return false;
+  }
+}
+
+// POST hapus satu entry berdasarkan id
+async function pushDelete(id){
+  if(!scriptConfigured()){
+    showToast("SCRIPT_URL belum diisi — lihat panduan setup");
+    return false;
+  }
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method:"POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action:"delete", id })
+    });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const json = await res.json();
+    if(!json.ok) throw new Error(json.error || "Unknown error");
+    return true;
+  }catch(e){
+    console.error(e);
+    setBanner("⚠️ Gagal menghapus di Google Sheets — cek koneksi internet", false);
+    return false;
+  }
+}
+
+function grmm(e){
+  const p = parseFloat(e.panjang), b = parseFloat(e.beratbersih), t = parseFloat(e.tebal);
+  if(p>0 && b>0 && t>0) return (b/(p/100)/t).toFixed(1);
+  return null;
+}
+
+function updateStats(){
+  document.getElementById("statTotal").textContent = entries.length;
+  document.getElementById("statDelam").textContent = entries.filter(e=>e.delam==="Ya").length;
+  const skors = entries.map(e=>parseFloat(e.skor)).filter(v=>!isNaN(v));
+  document.getElementById("statSkor").textContent = skors.length ? (skors.reduce((a,b)=>a+b,0)/skors.length).toFixed(1) : "–";
+}
+
+function renderList(){
+  updateStats();
+  const c = document.getElementById("listContainer");
+  if(entries.length===0){
+    c.innerHTML = '<div class="empty">Belum ada tes tersimpan.<br>Ketuk "+ Tes Baru" untuk mulai.</div>';
+    return;
+  }
+  const sorted = [...entries].sort((a,b)=> (b.savedAt||"").localeCompare(a.savedAt||""));
+  c.innerHTML = sorted.map(e=>{
+    const grmmVal = grmm(e);
+    const chips = [];
+    if(e.sistem) chips.push(`<span class="chip">${e.sistem}</span>`);
+    if(e.lapisan) chips.push(`<span class="chip">${e.lapisan}</span>`);
+    if(e.tekanan) chips.push(`<span class="chip">${e.tekanan} bar</span>`);
+    if(e.suhuatas || e.suhubawah) chips.push(`<span class="chip">${e.suhuatas||"?"}–${e.suhubawah||"?"}°C</span>`);
+    if(grmmVal) chips.push(`<span class="chip">${grmmVal} gr/m/mm</span>`);
+    if(e.delam==="Ya") chips.push(`<span class="chip warn">Delaminasi</span>`);
+    if(e.bau==="Ya") chips.push(`<span class="chip warn">Bau terbakar</span>`);
+    if(e.retak==="Ya") chips.push(`<span class="chip warn">Retak</span>`);
+    if(e.skor) chips.push(`<span class="chip good">Skor ${e.skor}/10</span>`);
+    return `<div class="entry" data-id="${e.id}">
+      <div class="entry-top">
+        <div>
+          <div class="entry-title">${e.batch || e.operator || "Sample"} ${e.operator? "· "+e.operator : ""}</div>
+          <div class="entry-date">${e.tanggal || ""}</div>
+        </div>
+        ${e.sistem ? `<span class="badge badge-fase">${e.sistem}</span>` : ""}
+      </div>
+      <div class="entry-meta">${chips.join("")}</div>
+      ${e.catatan ? `<div style="font-size:12px;color:var(--muted);margin-top:8px;">${e.catatan}</div>` : ""}
+      <div class="entry-actions">
+        <button class="edit" onclick="editEntry('${e.id}')">Edit</button>
+        <button class="del" onclick="deleteEntry('${e.id}')">Hapus</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+window.editEntry = function(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e) return;
+  editingId = id;
+  document.getElementById("f_tanggal").value = e.tanggal || todayStr();
+  document.getElementById("f_operator").value = e.operator || "";
+  document.getElementById("f_batch").value = e.batch || "";
+  document.getElementById("f_kondisi").value = e.kondisi || "";
+  document.getElementById("f_asal").value = e.asal || "";
+  document.getElementById("f_sistem").value = e.sistem || "";
+  document.getElementById("f_lapisan").value = e.lapisan || "";
+  document.getElementById("f_beratsebelum").value = e.beratsebelum || "";
+  document.getElementById("f_bl").value = e.bl || "";
+  document.getElementById("f_sitrat_gr").value = e.sitrat_gr || "";
+  document.getElementById("f_glyoxal_gr").value = e.glyoxal_gr || "";
+  document.getElementById("f_waterglass_gr").value = e.waterglass_gr || "";
+  document.getElementById("f_suhuatas").value = e.suhuatas || "";
+  document.getElementById("f_suhubawah").value = e.suhubawah || "";
+  document.getElementById("f_tekanan").value = e.tekanan || "";
+  document.getElementById("f_waktu1").value = e.waktu1 || "";
+  document.getElementById("f_waktutotal").value = e.waktutotal || "";
+  document.getElementById("f_beratsesudah").value = e.beratsesudah || "";
+  document.getElementById("f_tebal").value = e.tebal || "";
+  document.getElementById("f_panjang").value = e.panjang || "";
+  document.getElementById("f_beratbersih").value = e.beratbersih || "";
+  document.getElementById("f_permukaan").value = e.permukaan || "";
+  skorInput.value = e.skor || 5; skorVal.textContent = e.skor || 5;
+  document.getElementById("f_catatan").value = e.catatan || "";
+
+  ["sitrat","glyoxal","waterglass","delam","retak","bau"].forEach(g=>{
+    toggles[g] = e[g] || null;
+    const tg = document.querySelector(`.toggle[data-group="${g}"]`);
+    tg.querySelectorAll("button").forEach(b=>{
+      b.classList.remove("on-ya","on-tidak");
+      if(b.dataset.val === e[g]) b.classList.add(e[g]==="Ya"?"on-ya":"on-tidak");
+    });
+  });
+  document.getElementById("sitrat_sub").classList.toggle("section-hidden", e.sitrat!=="Ya");
+  document.getElementById("glyoxal_sub").classList.toggle("section-hidden", e.glyoxal!=="Ya");
+  document.getElementById("waterglass_sub").classList.toggle("section-hidden", e.waterglass!=="Ya");
+
+  updateComputed();
+  document.getElementById("btnSave").textContent = "Perbarui Tes";
+  document.querySelector('.tab[data-tab="form"]').click();
+  window.scrollTo({top:0, behavior:"smooth"});
+};
+
+window.deleteEntry = async function(id){
+  if(!confirm("Hapus sample ini?")) return;
+  const ok = await pushDelete(id);
+  if(ok){
+    entries = entries.filter(x=>x.id!==id);
+    renderList();
+    showToast("Dihapus");
+  }
+};
+
+document.getElementById("btnSave").addEventListener("click", async ()=>{
+  const kondisi = document.getElementById("f_kondisi").value;
+  const sistem = document.getElementById("f_sistem").value;
+  const suhuatas = document.getElementById("f_suhuatas").value;
+  const suhubawah = document.getElementById("f_suhubawah").value;
+  const tekanan = document.getElementById("f_tekanan").value;
+  if(!kondisi || !sistem || !suhuatas || !suhubawah || !tekanan){
+    showToast("Isi dulu kolom wajib (*)");
+    return;
+  }
+  const data = collectForm();
+  const btn = document.getElementById("btnSave");
+  const oldLabel = btn.textContent;
+  btn.textContent = "Menyimpan…";
+  btn.disabled = true;
+  const ok = await pushEntry(data);
+  btn.disabled = false;
+  if(ok){
+    const idx = entries.findIndex(x=>x.id===data.id);
+    if(idx>=0) entries[idx] = data; else entries.push(data);
+    showToast(editingId ? "Tes diperbarui" : "Tes tersimpan");
+    resetForm();
+  } else {
+    btn.textContent = oldLabel;
+  }
+});
+
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  if(confirm("Bersihkan formulir?")) resetForm();
+});
+
+document.getElementById("btnRefresh").addEventListener("click", async ()=>{
+  await loadEntries();
+  renderList();
+  showToast("Disegarkan");
+});
+
+document.getElementById("btnExport").addEventListener("click", ()=>{
+  if(entries.length===0){ showToast("Belum ada data"); return; }
+  const cols = ["tanggal","operator","batch","kondisi","asal","sistem","lapisan","beratsebelum",
+    "bl","sitrat","sitrat_gr","glyoxal","glyoxal_gr","waterglass","waterglass_gr",
+    "suhuatas","suhubawah","tekanan","waktu1","waktutotal",
+    "beratsesudah","tebal","panjang","beratbersih","delam","retak","bau","permukaan","skor","catatan"];
+  const header = cols.join(",");
+  const rows = entries.map(e=> cols.map(c=>{
+    let v = e[c] ?? "";
+    v = String(v).replace(/"/g,'""');
+    if(v.includes(",") || v.includes("\n")) v = `"${v}"`;
+    return v;
+  }).join(","));
+  const csv = [header, ...rows].join("\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "coEco_log_tes_"+todayStr()+".csv";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("CSV diunduh");
+});
+
+// init
+(async ()=>{
+  await loadEntries();
+  updateStats();
+})();
+</script>
+
+</body>
+</html>
